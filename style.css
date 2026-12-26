@@ -1,0 +1,1118 @@
+/* ==========================================================================
+   木箱スライド脱出パズル - スタイルシート
+   色・サイズ・アニメーション速度は先頭の :root 変数で簡単に微調整できます
+   ========================================================================== */
+
+:root {
+  /* 画面全体の背景と文字色（和紙・生成りベースの落ち着いた配色） */
+  --bg-page: #f5efe4;
+  --bg-page-accent: #ebe0cc;
+  --bg-card: #fffaf0;
+  --text-main: #3b2a1e;
+  --text-sub: #745b48;
+  --border-soft: #d9c9b2;
+
+  /* 盤面の木枠と内側の床色 */
+  --frame-wood-light: #8d6342;
+  --frame-wood-mid: #6e4b30;
+  --frame-wood-dark: #4f331e;
+  --board-bg: #ece0cb;
+  --board-cell-line: #d6c5a9;
+  --board-lane-bg: rgba(212, 74, 53, 0.085);
+
+  /* 脱出させる赤いメインブロック（朱塗り風） */
+  --main-block-top: #e34c36;
+  --main-block-bottom: #b92e1d;
+  --main-block-border: #7e1c11;
+  --main-block-highlight: rgba(255, 224, 214, 0.55);
+
+  /* 邪魔ブロックの4色バリエーション（隣り合っても見分けやすい和モダン木色） */
+  --wood1-top: #e8cca0;
+  --wood1-bottom: #cfa76e;
+  --wood1-border: #96703c;
+
+  --wood2-top: #c7986a;
+  --wood2-bottom: #a37246;
+  --wood2-border: #6f4926;
+
+  --wood3-top: #a0b286;
+  --wood3-bottom: #7c9062;
+  --wood3-border: #51613d;
+
+  --wood4-top: #8ea5b4;
+  --wood4-bottom: #698292;
+  --wood4-border: #435866;
+
+  /* 出口・ヒント・星評価のアクセント色 */
+  --accent-red: #c93b28;
+  --accent-red-soft: #fae4df;
+  --hint-color: #d98218;
+  --hint-glow: rgba(242, 165, 38, 0.55);
+  --star-active: #e09a1e;
+  --star-inactive: #d8ccb8;
+
+  /* 難易度バッジ色 */
+  --diff-beginner-bg: #e3eedc;
+  --diff-beginner-text: #3f6632;
+  --diff-intermediate-bg: #f6e7cf;
+  --diff-intermediate-text: #8c5316;
+  --diff-advanced-bg: #f5ddd9;
+  --diff-advanced-text: #9c2f23;
+
+  /* 盤面寸法と余白 */
+  --frame-thickness: 12px;
+  --block-inset: 3px;
+  --block-radius: 10px;
+  --exit-sign-width: 44px;
+
+  /* アニメーション速度 */
+  --snap-duration: 130ms;
+  --exit-duration: 460ms;
+  --modal-duration: 200ms;
+
+  /* システムフォントのみ使用（外部フォント不使用・完全オフライン） */
+  --font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   ベースリセット＆誤操作防止（スクロール・長押し選択・引っ張り更新を防ぐ）
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.65), transparent 55%),
+    radial-gradient(circle at 80% 90%, var(--bg-page-accent), transparent 60%);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* --------------------------------------------------------------------------
+   アプリ全体シェル（100dvh + iPhoneノッチ・ホームバー安全領域対応）
+   -------------------------------------------------------------------------- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   上部ヘッダー（ステージ番号・手数・遊び方ボタン）
+   -------------------------------------------------------------------------- */
+.app-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stage-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(79, 51, 30, 0.08);
+  min-height: 44px;
+}
+
+.stage-title-btn:active {
+  transform: scale(0.98);
+}
+
+.difficulty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.difficulty-beginner {
+  background: var(--diff-beginner-bg);
+  color: var(--diff-beginner-text);
+}
+
+.difficulty-intermediate {
+  background: var(--diff-intermediate-bg);
+  color: var(--diff-intermediate-text);
+}
+
+.difficulty-advanced {
+  background: var(--diff-advanced-bg);
+  color: var(--diff-advanced-text);
+}
+
+.stage-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.stage-heading strong {
+  font-size: 1.2rem;
+}
+
+.stage-total {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.stage-stars-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.9rem;
+  color: var(--star-active);
+  margin-left: 2px;
+}
+
+.help-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-card);
+  color: var(--frame-wood-mid);
+  font-size: 1.2rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(79, 51, 30, 0.08);
+  flex-shrink: 0;
+}
+
+.help-btn:active {
+  transform: scale(0.94);
+  background: var(--bg-page-accent);
+}
+
+/* 手数・目標・ベストのカード群 */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(79, 51, 30, 0.05);
+}
+
+.stat-card-primary {
+  border-color: #d4b092;
+  background: #fffdf7;
+}
+
+.stat-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  line-height: 1.2;
+}
+
+.stat-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card-primary .stat-value {
+  color: var(--accent-red);
+}
+
+/* --------------------------------------------------------------------------
+   中央盤面エリア（木枠・6×6盤面・右端の出口表示）
+   -------------------------------------------------------------------------- */
+.board-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* 盤面と右の「出口 →」サインをまとめて中央配置するコンテナ */
+.board-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  /* 盤面サイズは JS で縦横の空き領域に合わせて最適サイズを計算して --board-size に設定 */
+  padding-right: var(--exit-sign-width);
+}
+
+/* 外側の木枠（落ち着いた木目調グラデーション＋彫り込み陰影） */
+.board-frame {
+  position: relative;
+  width: var(--board-size, min(calc(100vw - 72px), 360px));
+  height: var(--board-size, min(calc(100vw - 72px), 360px));
+  padding: var(--frame-thickness);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 3px,
+      rgba(0, 0, 0, 0.04) 3px,
+      rgba(0, 0, 0, 0.04) 8px
+    ),
+    linear-gradient(145deg, var(--frame-wood-light) 0%, var(--frame-wood-mid) 52%, var(--frame-wood-dark) 100%);
+  box-shadow:
+    0 10px 24px rgba(62, 38, 20, 0.24),
+    0 2px 5px rgba(62, 38, 20, 0.16),
+    inset 0 2px 2px rgba(255, 232, 204, 0.35),
+    inset 0 -3px 4px rgba(34, 18, 8, 0.4);
+  touch-action: none;
+}
+
+/* 3行目右端（上から 2/6 〜 3/6 の高さ）の木枠を切り欠いた出口ゲート */
+.exit-notch {
+  position: absolute;
+  right: -2px;
+  top: calc(var(--frame-thickness) + (100% - var(--frame-thickness) * 2) * 2 / 6);
+  height: calc((100% - var(--frame-thickness) * 2) / 6);
+  width: calc(var(--frame-thickness) + 4px);
+  background: var(--board-bg);
+  border-top: 2px solid var(--frame-wood-dark);
+  border-bottom: 2px solid var(--frame-wood-dark);
+  box-shadow: inset 2px 0 4px rgba(79, 51, 30, 0.12);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 出口サイン（「出口 →」を3行目の右横にぴったり配置） */
+.exit-sign {
+  position: absolute;
+  right: 0;
+  /* 盤面の中心を基準に、3行目の縦位置（中心から少し上：-1/12高さ）に揃える */
+  top: calc(50% - var(--board-size, 320px) / 12 + 2px);
+  transform: translateY(-50%);
+  width: calc(var(--exit-sign-width) - 2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: var(--accent-red-soft);
+  border: 1.5px solid #e2a296;
+  color: var(--accent-red);
+  box-shadow: 0 2px 5px rgba(156, 47, 35, 0.12);
+  pointer-events: none;
+}
+
+.exit-text {
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+
+.exit-arrow {
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* 6×6の盤面本体（指ドラッグ時のスクロールを完全に遮断） */
+.board-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--board-bg);
+  box-shadow: inset 0 2px 6px rgba(65, 42, 22, 0.24);
+  touch-action: none;
+  /* クリア時に赤い木箱が右の出口から外へ抜けるため overflow は visible */
+  overflow: visible;
+}
+
+/* 背景の6×6マス目 */
+.cells-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  border-radius: 9px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board-cell {
+  border-right: 1px solid var(--board-cell-line);
+  border-bottom: 1px solid var(--board-cell-line);
+  position: relative;
+}
+
+.board-cell:nth-child(6n) {
+  border-right: none;
+}
+
+.board-cell:nth-child(n + 31) {
+  border-bottom: none;
+}
+
+/* 3行目（脱出レーン）のさりげない誘導色と矢印透かし */
+.board-cell.is-exit-lane {
+  background: var(--board-lane-bg);
+}
+
+.board-cell.is-exit-cell::after {
+  content: "→";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: rgba(201, 59, 40, 0.34);
+}
+
+/* --------------------------------------------------------------------------
+   木箱ブロックのスタイル（立体感・木目・隣り合っても見分けやすい配色）
+   -------------------------------------------------------------------------- */
+.blocks-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+}
+
+.block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--block-inset);
+  touch-action: none;
+  will-change: transform;
+  cursor: grab;
+  z-index: 5;
+}
+
+.block.is-snapping {
+  transition: transform var(--snap-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.block.is-dragging {
+  cursor: grabbing;
+  z-index: 20;
+}
+
+.block.is-exiting {
+  transition:
+    transform var(--exit-duration) cubic-bezier(0.25, 0.8, 0.25, 1),
+    opacity var(--exit-duration) ease-in;
+  z-index: 30;
+}
+
+/* ブロックの内側（面取り・木目調・境界線） */
+.block-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--block-radius);
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 3px 6px rgba(55, 34, 17, 0.24),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  transition: box-shadow 120ms ease, filter 120ms ease;
+}
+
+.block.is-dragging .block-body {
+  box-shadow:
+    0 8px 16px rgba(55, 34, 17, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+  filter: brightness(1.04);
+}
+
+/* ブロック表面のさりげない木目ストライプ */
+.block-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.block-h .block-body::before {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.35) 0px,
+    rgba(255, 255, 255, 0.35) 2px,
+    rgba(0, 0, 0, 0.16) 2px,
+    rgba(0, 0, 0, 0.16) 6px
+  );
+}
+
+.block-v .block-body::before {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.35) 0px,
+    rgba(255, 255, 255, 0.35) 2px,
+    rgba(0, 0, 0, 0.16) 2px,
+    rgba(0, 0, 0, 0.16) 6px
+  );
+}
+
+/* 邪魔ブロックの移動方向を示す控えめな彫り線 */
+.block-grain-groove {
+  position: relative;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 1px rgba(45, 25, 10, 0.25);
+  pointer-events: none;
+}
+
+.block-h .block-grain-groove {
+  width: 44%;
+  height: 5px;
+}
+
+.block-v .block-grain-groove {
+  width: 5px;
+  height: 44%;
+}
+
+/* 赤いメインブロック（朱色） */
+.block-type-0 .block-body {
+  background: linear-gradient(180deg, var(--main-block-top) 0%, var(--main-block-bottom) 100%);
+  border-color: var(--main-block-border);
+  box-shadow:
+    0 4px 8px rgba(126, 28, 17, 0.32),
+    inset 0 2px 0 var(--main-block-highlight),
+    inset 0 -3px 0 rgba(70, 12, 6, 0.35);
+}
+
+.main-block-arrow {
+  position: relative;
+  z-index: 1;
+  width: 52%;
+  height: 52%;
+  color: #fff7f2;
+  filter: drop-shadow(0 1px 2px rgba(90, 14, 8, 0.45));
+  pointer-events: none;
+}
+
+/* 邪魔ブロック4色（ヒノキ・クルミ・抹茶・藍鼠） */
+.block-type-1 .block-body {
+  background: linear-gradient(180deg, var(--wood1-top) 0%, var(--wood1-bottom) 100%);
+  border-color: var(--wood1-border);
+}
+
+.block-type-2 .block-body {
+  background: linear-gradient(180deg, var(--wood2-top) 0%, var(--wood2-bottom) 100%);
+  border-color: var(--wood2-border);
+}
+
+.block-type-3 .block-body {
+  background: linear-gradient(180deg, var(--wood3-top) 0%, var(--wood3-bottom) 100%);
+  border-color: var(--wood3-border);
+}
+
+.block-type-4 .block-body {
+  background: linear-gradient(180deg, var(--wood4-top) 0%, var(--wood4-bottom) 100%);
+  border-color: var(--wood4-border);
+}
+
+/* --------------------------------------------------------------------------
+   ヒント表示（対象ブロックの光＋移動先の枠・方向矢印）
+   -------------------------------------------------------------------------- */
+.hint-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.block.is-hint-source {
+  z-index: 18;
+}
+
+.block.is-hint-source .block-body {
+  animation: hintPulse 1.1s ease-in-out infinite;
+  outline: 3px solid #f7b538;
+  outline-offset: -1px;
+}
+
+.hint-target-box {
+  position: absolute;
+  padding: var(--block-inset);
+  pointer-events: none;
+}
+
+.hint-target-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--block-radius);
+  border: 3px dashed var(--hint-color);
+  background: rgba(247, 181, 56, 0.24);
+  box-shadow: 0 0 12px var(--hint-glow);
+  animation: hintTargetBlink 1.1s ease-in-out infinite;
+}
+
+.hint-arrow-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--hint-color);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(140, 74, 0, 0.4);
+  transform: translate(-50%, -50%);
+  animation: hintBounce 1s ease-in-out infinite;
+}
+
+@keyframes hintPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(247, 181, 56, 0.7),
+      0 0 16px rgba(242, 165, 38, 0.8),
+      inset 0 2px 0 rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(247, 181, 56, 0.95),
+      0 0 24px rgba(242, 165, 38, 0.95),
+      inset 0 2px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+
+@keyframes hintTargetBlink {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes hintBounce {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.95); }
+  50% { transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* 盤面下のガイドメッセージ */
+.status-message {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  text-align: center;
+  min-height: 1.35em;
+  line-height: 1.35;
+}
+
+.status-message.is-highlight {
+  color: #a85b06;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   下部操作バー（押しやすい大きめ4ボタン）
+   -------------------------------------------------------------------------- */
+.controls-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.control-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 66px;
+  padding: 8px 4px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 14px;
+  box-shadow:
+    0 3px 0 #d4c1a5,
+    0 4px 8px rgba(79, 51, 30, 0.08);
+  transition: transform 90ms ease, box-shadow 90ms ease, opacity 120ms ease;
+}
+
+.control-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #d4c1a5;
+}
+
+.control-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
+}
+
+.control-btn-hint {
+  background: #fff7e6;
+  border-color: #e4c183;
+  box-shadow:
+    0 3px 0 #d7b170,
+    0 4px 8px rgba(140, 83, 22, 0.1);
+}
+
+.control-btn-hint .btn-icon {
+  color: #c27012;
+}
+
+.btn-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--frame-wood-mid);
+  flex-shrink: 0;
+}
+
+.btn-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   モーダル共通スタイル（遊び方・クリア・ステージ一覧）
+   -------------------------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: rgba(42, 28, 18, 0.56);
+  animation: fadeIn var(--modal-duration) ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 16px 40px rgba(34, 20, 10, 0.34);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.modal-close-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-size: 1.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-footer {
+  margin-top: 16px;
+}
+
+/* 遊び方モーダル */
+.help-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.text-accent {
+  color: var(--accent-red);
+  font-weight: 800;
+}
+
+/* プライマリ／セカンダリボタン */
+.primary-btn,
+.secondary-btn {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border: none;
+  padding: 12px 16px;
+  transition: transform 90ms ease;
+}
+
+.primary-btn {
+  background: linear-gradient(180deg, var(--main-block-top) 0%, var(--main-block-bottom) 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 0 var(--main-block-border);
+}
+
+.primary-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--main-block-border);
+}
+
+.secondary-btn {
+  background: var(--bg-page);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: 0 3px 0 #d4c1a5;
+}
+
+.secondary-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #d4c1a5;
+}
+
+/* --------------------------------------------------------------------------
+   クリアモーダル
+   -------------------------------------------------------------------------- */
+.modal-card-clear {
+  text-align: center;
+  padding: 24px 20px;
+}
+
+.clear-stage-label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.clear-title {
+  margin: 4px 0 10px;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--accent-red);
+  letter-spacing: 0.06em;
+}
+
+.clear-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.star-svg {
+  width: 44px;
+  height: 44px;
+  color: var(--star-inactive);
+  transform: scale(0.85);
+}
+
+.star-svg.is-earned {
+  color: var(--star-active);
+  filter: drop-shadow(0 3px 6px rgba(224, 154, 30, 0.35));
+  animation: starPop 380ms cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0.4); opacity: 0.2; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.clear-comment {
+  margin: 0 0 14px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.clear-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.clear-summary-item {
+  background: var(--bg-page);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clear-summary-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.clear-summary-value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.best-badge {
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fff1cf;
+  color: #9e5b07;
+  font-size: 0.88rem;
+  font-weight: 800;
+  display: inline-block;
+}
+
+.modal-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   ステージ一覧モーダル
+   -------------------------------------------------------------------------- */
+.modal-card-stages {
+  height: 82dvh;
+}
+
+.stages-progress-text {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.difficulty-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.diff-tab {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-page);
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.diff-tab.is-active {
+  background: var(--frame-wood-mid);
+  border-color: var(--frame-wood-dark);
+  color: #ffffff;
+}
+
+.tab-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.stages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stage-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  min-height: 78px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-page);
+  text-align: left;
+  transition: transform 80ms ease;
+}
+
+.stage-tile:active {
+  transform: scale(0.97);
+}
+
+.stage-tile.is-cleared {
+  background: #fffdf7;
+  border-color: #d6b685;
+}
+
+.stage-tile.is-current {
+  border: 2.5px solid var(--accent-red);
+  background: #fff6f3;
+}
+
+.stage-tile-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stage-tile-num {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.stage-tile-stars {
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  color: var(--star-active);
+}
+
+.stage-tile-stars .star-empty {
+  color: var(--star-inactive);
+}
+
+.stage-tile-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+/* --------------------------------------------------------------------------
+   高さが狭い小型スマホ（iPhone SE 等）向けの自動微調整
+   -------------------------------------------------------------------------- */
+@media (max-height: 700px) {
+  .app-shell {
+    gap: 6px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+
+  .stat-card {
+    padding: 4px 6px;
+  }
+
+  .stat-value {
+    font-size: 1.25rem;
+  }
+
+  .control-btn {
+    min-height: 58px;
+    padding: 6px 4px;
+  }
+
+  .status-message {
+    font-size: 0.84rem;
+  }
+}

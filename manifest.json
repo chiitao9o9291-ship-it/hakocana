@@ -1,0 +1,20 @@
+{
+  "name": "木箱スライド脱出パズル",
+  "short_name": "スライド脱出",
+  "description": "完全オフラインで遊べる6×6の木製スライド脱出パズルゲーム",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5efe4",
+  "theme_color": "#6e4b30",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

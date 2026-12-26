@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#6e4b30">
+  <meta name="description" content="完全オフラインで遊べる6×6の木製スライド脱出パズルゲーム">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="スライド脱出">
+  <title>木箱スライド脱出パズル</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <!-- アプリ全体コンテナ（100dvh + セーフエリア対応で縦画面に綺麗に収める） -->
+  <div class="app-shell">
+
+    <!-- 上部ヘッダー：ステージ情報・手数表示・遊び方ボタン -->
+    <header class="app-header">
+      <div class="header-top">
+        <button type="button" id="btn-stage-title" class="stage-title-btn" aria-label="ステージ一覧を開く">
+          <span id="difficulty-badge" class="difficulty-badge difficulty-beginner">初級</span>
+          <span class="stage-heading">ステージ <strong id="stage-number">1</strong><span class="stage-total"> / 30</span></span>
+          <span id="stage-stars-mini" class="stage-stars-mini" aria-label="獲得した星"></span>
+        </button>
+
+        <button type="button" id="btn-help" class="help-btn" aria-label="遊び方を見る" title="遊び方">
+          <span>？</span>
+        </button>
+      </div>
+
+      <!-- 手数・目標手数・ベスト記録のステータスバー -->
+      <div class="stats-bar" aria-live="polite">
+        <div class="stat-card stat-card-primary">
+          <span class="stat-label">現在手数</span>
+          <span id="stat-moves" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">目標手数</span>
+          <span id="stat-par" class="stat-value">3</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">ベスト</span>
+          <span id="stat-best" class="stat-value">--</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中央盤面エリア：6×6木枠パズルと右端出口 -->
+    <main class="board-section">
+      <div class="board-stage">
+        <!-- 木枠と盤面のラッパー -->
+        <div class="board-frame" id="board-frame">
+          <!-- 3行目右端の枠を開けた出口切り欠き -->
+          <div class="exit-notch" aria-hidden="true"></div>
+
+          <!-- 6×6の盤面本体（ポインター操作の対象領域） -->
+          <div class="board-grid" id="board-grid" role="application" aria-label="6×6スライド脱出パズル盤面">
+            <!-- 背景の36マス（JSで初期化） -->
+            <div class="cells-layer" id="cells-layer" aria-hidden="true"></div>
+            <!-- ヒント表示レイヤー（移動先ガイド・矢印） -->
+            <div class="hint-layer" id="hint-layer" aria-hidden="true"></div>
+            <!-- 動かせる木箱ブロック群 -->
+            <div class="blocks-layer" id="blocks-layer"></div>
+          </div>
+        </div>
+
+        <!-- 3行目右端に並べる「出口 →」プレート -->
+        <div class="exit-sign" aria-hidden="true">
+          <span class="exit-text">出口</span>
+          <span class="exit-arrow">→</span>
+        </div>
+      </div>
+
+      <!-- 盤面下のさりげないガイドメッセージ -->
+      <p id="status-message" class="status-message" aria-live="polite">
+        赤い木箱を右の「出口 →」から出しましょう
+      </p>
+    </main>
+
+    <!-- 下部操作ボタンバー：押しやすい大きめ4ボタン -->
+    <nav class="controls-bar" aria-label="ゲーム操作">
+      <button type="button" id="btn-undo" class="control-btn" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 12h9a5 5 0 1 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span class="btn-label">1手戻す</span>
+      </button>
+
+      <button type="button" id="btn-hint" class="control-btn control-btn-hint">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="btn-label">ヒント</span>
+      </button>
+
+      <button type="button" id="btn-reset" class="control-btn">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="btn-label">やり直す</span>
+      </button>
+
+      <button type="button" id="btn-stages" class="control-btn">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <rect x="14" y="5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <rect x="4" y="14" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <rect x="14" y="14" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        </svg>
+        <span class="btn-label">ステージ一覧</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 遊び方モーダル -->
+  <div class="modal-backdrop" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="help-title" class="modal-title">あそびかた</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="modal-help" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body help-body">
+        <ul class="help-list">
+          <li>
+            <strong>目標：</strong>
+            3段目にある<span class="text-accent">赤い木箱</span>を、右端の<strong>「出口 →」</strong>から外へ出したらクリアです。
+          </li>
+          <li>
+            <strong>動かし方：</strong>
+            横長の木箱は<strong>左右</strong>に、縦長の木箱は<strong>上下</strong>に、指でなぞってスライドできます。
+          </li>
+          <li>
+            <strong>手数と星評価：</strong>
+            1回のスライドで複数マス動かしても1手になります。目標手数（最短手数）でクリアすると<strong>★★★</strong>がもらえます。
+          </li>
+          <li>
+            <strong>困ったときは：</strong>
+            <strong>「1手戻す」</strong>は何度でも使えます。迷ったら<strong>「ヒント」</strong>を押すと、次の最適な1手を光と矢印でお知らせします。
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" data-close-modal="modal-help">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ステージクリアモーダル -->
+  <div class="modal-backdrop" id="modal-clear" role="dialog" aria-modal="true" aria-labelledby="clear-title" hidden>
+    <div class="modal-card modal-card-clear">
+      <p id="clear-stage-label" class="clear-stage-label">初級 ステージ 1</p>
+      <h2 id="clear-title" class="clear-title">クリア！</h2>
+
+      <!-- ★1〜★3 の評価表示 -->
+      <div id="clear-stars" class="clear-stars" aria-label="評価"></div>
+      <p id="clear-comment" class="clear-comment">おみごと！最短手数でクリアしました</p>
+
+      <div class="clear-summary">
+        <div class="clear-summary-item">
+          <span class="clear-summary-label">今回の手数</span>
+          <strong id="clear-moves" class="clear-summary-value">3</strong>
+        </div>
+        <div class="clear-summary-item">
+          <span class="clear-summary-label">目標手数</span>
+          <strong id="clear-par" class="clear-summary-value">3</strong>
+        </div>
+      </div>
+
+      <p id="clear-best-badge" class="best-badge" hidden>ベスト記録を更新しました！</p>
+
+      <div class="modal-actions-stack">
+        <button type="button" id="btn-next-stage" class="primary-btn">次のステージへ →</button>
+        <div class="modal-actions-row">
+          <button type="button" id="btn-replay-stage" class="secondary-btn">もういちど</button>
+          <button type="button" id="btn-clear-stages" class="secondary-btn">ステージ一覧</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ステージ一覧モーダル -->
+  <div class="modal-backdrop" id="modal-stages" role="dialog" aria-modal="true" aria-labelledby="stages-title" hidden>
+    <div class="modal-card modal-card-stages">
+      <div class="modal-header">
+        <div>
+          <h2 id="stages-title" class="modal-title">ステージ一覧</h2>
+          <p id="stages-progress-text" class="stages-progress-text">クリア済み：0 / 30 問</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="modal-stages" aria-label="閉じる">×</button>
+      </div>
+
+      <!-- 難易度タブ（初級・中級・上級） -->
+      <div class="difficulty-tabs" role="tablist" aria-label="難易度を選ぶ">
+        <button type="button" class="diff-tab is-active" role="tab" aria-selected="true" data-diff="beginner">
+          初級 <span id="tab-count-beginner" class="tab-count">0/10</span>
+        </button>
+        <button type="button" class="diff-tab" role="tab" aria-selected="false" data-diff="intermediate">
+          中級 <span id="tab-count-intermediate" class="tab-count">0/10</span>
+        </button>
+        <button type="button" class="diff-tab" role="tab" aria-selected="false" data-diff="advanced">
+          上級 <span id="tab-count-advanced" class="tab-count">0/10</span>
+        </button>
+      </div>
+
+      <!-- ステージカード一覧（JSで描画） -->
+      <div id="stages-grid" class="stages-grid"></div>
+    </div>
+  </div>
+</body>
+</html>

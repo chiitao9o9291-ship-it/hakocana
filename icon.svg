@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="木箱スライド脱出パズル">
+  <defs>
+    <!-- 木枠のグラデーション -->
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b6243"/>
+      <stop offset="100%" stop-color="#5e3e26"/>
+    </linearGradient>
+    <!-- 赤いメインブロックのグラデーション -->
+    <linearGradient id="mainGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#df4b37"/>
+      <stop offset="100%" stop-color="#b83222"/>
+    </linearGradient>
+    <!-- 邪魔ブロック（ヒノキ色） -->
+    <linearGradient id="woodLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e3c89c"/>
+      <stop offset="100%" stop-color="#c9a56e"/>
+    </linearGradient>
+    <!-- 邪魔ブロック（クルミ色） -->
+    <linearGradient id="woodMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c39a6b"/>
+      <stop offset="100%" stop-color="#9e7447"/>
+    </linearGradient>
+    <!-- 邪魔ブロック（抹茶木色） -->
+    <linearGradient id="woodSage" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9aa982"/>
+      <stop offset="100%" stop-color="#788860"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 外側の木枠ベース -->
+  <rect x="0" y="0" width="512" height="512" rx="108" fill="url(#frameGrad)"/>
+
+  <!-- 内側の盤面 -->
+  <rect x="48" y="48" width="416" height="416" rx="44" fill="#efe6d5" stroke="#4c311d" stroke-width="8"/>
+
+  <!-- 右端の出口の切り欠き -->
+  <rect x="444" y="206" width="68" height="100" fill="#efe6d5"/>
+  <path d="M466 238 L494 256 L466 274" fill="none" stroke="#c83e2b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 盤面の薄いマス線 -->
+  <g stroke="#d8cab1" stroke-width="4" opacity="0.7">
+    <line x1="152" y1="56" x2="152" y2="456"/>
+    <line x1="256" y1="56" x2="256" y2="456"/>
+    <line x1="360" y1="56" x2="360" y2="456"/>
+    <line x1="56" y1="152" x2="456" y2="152"/>
+    <line x1="56" y1="256" x2="456" y2="256"/>
+    <line x1="56" y1="360" x2="456" y2="360"/>
+  </g>
+
+  <!-- 上段の横木ブロック -->
+  <rect x="68" y="72" width="176" height="72" rx="18" fill="url(#woodLight)" stroke="#8c6738" stroke-width="6"/>
+  <line x1="90" y1="88" x2="222" y2="88" stroke="#f5e6cb" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- 右側の縦木ブロック -->
+  <rect x="366" y="72" width="76" height="176" rx="18" fill="url(#woodSage)" stroke="#556242" stroke-width="6"/>
+  <line x1="384" y1="92" x2="384" y2="226" stroke="#c7d4b2" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- 中段の赤いメインブロック -->
+  <rect x="74" y="216" width="212" height="80" rx="20" fill="url(#mainGrad)" stroke="#7d1f14" stroke-width="7"/>
+  <line x1="98" y1="234" x2="262" y2="234" stroke="#f49284" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M214 238 L242 256 L214 274 M176 256 L240 256" fill="none" stroke="#fff5ef" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 下段の横木ブロック -->
+  <rect x="170" y="366" width="272" height="74" rx="18" fill="url(#woodMid)" stroke="#6d4b29" stroke-width="6"/>
+  <line x1="194" y1="382" x2="418" y2="382" stroke="#e4c39b" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+</svg>
