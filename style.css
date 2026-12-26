@@ -303,8 +303,10 @@ button {
 /* 外側の木枠（落ち着いた木目調グラデーション＋彫り込み陰影） */
 .board-frame {
   position: relative;
+  flex-shrink: 0;
   width: var(--board-size, min(calc(100vw - 72px), 360px));
   height: var(--board-size, min(calc(100vw - 72px), 360px));
+  aspect-ratio: 1 / 1;
   padding: var(--frame-thickness);
   border-radius: 18px;
   background:
