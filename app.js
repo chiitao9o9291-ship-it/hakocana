@@ -128,12 +128,17 @@ function initApp() {
   bindUIEvents();
   registerServiceWorker();
 
-  // 盤面サイズを画面にぴったり収まるよう計算し、リサイズにも追従
+  // 盤面サイズを画面にぴったり収まるよう計算し、リサイズ・レイアウト確定にも追従
   updateBoardSize();
   window.addEventListener('resize', updateBoardSize);
   window.addEventListener('orientationchange', () => {
     setTimeout(updateBoardSize, 120);
   });
+  if ('ResizeObserver' in window && dom.boardSection) {
+    const ro = new ResizeObserver(() => updateBoardSize());
+    ro.observe(dom.boardSection);
+  }
+  requestAnimationFrame(updateBoardSize);
 
   // 前回遊んでいたステージから再開
   const startIdx = Math.max(
@@ -212,22 +217,16 @@ function updateBoardSize() {
   if (!dom.boardSection || !dom.boardStage) return;
 
   const sectionRect = dom.boardSection.getBoundingClientRect();
+  if (sectionRect.width <= 0 || sectionRect.height <= 0) return;
+
   const statusHeight = dom.statusMessage ? dom.statusMessage.offsetHeight + 12 : 32;
   const exitSignWidth = 46;
 
-  const availWidth = Math.max(220, sectionRect.width - exitSignWidth);
-  const availHeight = Math.max(220, sectionRect.height - statusHeight);
+  const availWidth = Math.max(160, sectionRect.width - exitSignWidth);
+  const availHeight = Math.max(160, sectionRect.height - statusHeight);
   const size = Math.floor(Math.min(availWidth, availHeight, 440));
 
   dom.boardStage.style.setProperty('--board-size', `${size}px`);
-
-  // 盤面サイズ変更に合わせて各ブロックの表示座標とヒント表示も再配置
-  if (state.blocks.length > 0) {
-    renderAllBlocksPosition(false);
-    if (state.currentHint) {
-      renderHintOverlay(state.currentHint);
-    }
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -379,25 +378,33 @@ function buildBlockElements() {
   renderAllBlocksPosition(false);
 }
 
-/* 1マスあたりのピクセルサイズを取得する */
+/* 1マスあたりのピクセルサイズを取得する（ドラッグ移動量の換算用） */
 function getCellSizePx() {
-  return dom.boardGrid.clientWidth / CONFIG.gridSize;
+  const rect = dom.boardGrid.getBoundingClientRect();
+  return Math.max(1, rect.width / CONFIG.gridSize);
 }
 
-/* 指定ブロック1つの大きさと位置(transform)を盤面に合わせて更新する */
+/* 指定ブロック1つの大きさと位置(transform)を盤面比率(%)で更新する（サイズ変化でも絶対にズレない） */
+function setBlockTransform(block, el, colPos, rowPos) {
+  const wCells = block.d === 'h' ? block.l : 1;
+  const hCells = block.d === 'v' ? block.l : 1;
+  const txPercent = (colPos / wCells) * 100;
+  const tyPercent = (rowPos / hCells) * 100;
+  el.style.transform = `translate3d(${txPercent}%, ${tyPercent}%, 0)`;
+}
+
 function renderBlockPosition(index, colPos, rowPos, withSnap) {
   const block = state.blocks[index];
   const el = state.blockEls[index];
   if (!block || !el) return;
 
-  const cellPx = getCellSizePx();
-  const widthPx = (block.d === 'h' ? block.l : 1) * cellPx;
-  const heightPx = (block.d === 'v' ? block.l : 1) * cellPx;
+  const wCells = block.d === 'h' ? block.l : 1;
+  const hCells = block.d === 'v' ? block.l : 1;
 
-  el.style.width = `${widthPx}px`;
-  el.style.height = `${heightPx}px`;
+  el.style.width = `${(wCells / CONFIG.gridSize) * 100}%`;
+  el.style.height = `${(hCells / CONFIG.gridSize) * 100}%`;
   el.classList.toggle('is-snapping', Boolean(withSnap));
-  el.style.transform = `translate3d(${colPos * cellPx}px, ${rowPos * cellPx}px, 0)`;
+  setBlockTransform(block, el, colPos, rowPos);
 }
 
 /* 全ブロックの位置を一括更新する */
@@ -526,7 +533,7 @@ function onBlockPointerMove(event) {
   const block = state.blocks[drag.blockIndex];
   const colPos = drag.dir === 'h' ? clampedPos : block.c;
   const rowPos = drag.dir === 'v' ? clampedPos : block.r;
-  drag.el.style.transform = `translate3d(${colPos * drag.cellPx}px, ${rowPos * drag.cellPx}px, 0)`;
+  setBlockTransform(block, drag.el, colPos, rowPos);
 }
 
 /* 指を離した時：一番近いマス目に気持ちよく吸着し、動いた場合のみ1手加算 */
@@ -629,14 +636,14 @@ function handleStageClear() {
   setStatusMessage('脱出成功！おみごとです！', true);
 
   // 赤いメインブロックを出口から右の外側へスッと抜けるアニメーション
+  const mainBlock = state.blocks[0];
   const mainEl = state.blockEls[0];
-  const cellPx = getCellSizePx();
-  if (mainEl) {
+  if (mainBlock && mainEl) {
     mainEl.classList.remove('is-snapping');
     mainEl.classList.add('is-exiting');
     // リフローさせて現在位置から滑らかに右へ抜ける
     void mainEl.offsetWidth;
-    mainEl.style.transform = `translate3d(${(CONFIG.gridSize + 1.4) * cellPx}px, ${CONFIG.targetRow * cellPx}px, 0)`;
+    setBlockTransform(mainBlock, mainEl, CONFIG.gridSize + 1.4, CONFIG.targetRow);
     mainEl.style.opacity = '0';
   }
 
@@ -885,20 +892,18 @@ function renderHintOverlay(hint) {
   });
 
   const block = state.blocks[hint.blockIndex];
-  const cellPx = getCellSizePx();
-
   const targetCol = block.d === 'h' ? hint.targetPos : block.c;
   const targetRow = block.d === 'v' ? hint.targetPos : block.r;
-  const widthPx = (block.d === 'h' ? block.l : 1) * cellPx;
-  const heightPx = (block.d === 'v' ? block.l : 1) * cellPx;
+  const wCells = block.d === 'h' ? block.l : 1;
+  const hCells = block.d === 'v' ? block.l : 1;
 
-  // 移動先マスの破線ガイド枠
+  // 移動先マスの破線ガイド枠（盤面比率%で配置）
   const box = document.createElement('div');
   box.className = 'hint-target-box';
-  box.style.left = `${targetCol * cellPx}px`;
-  box.style.top = `${targetRow * cellPx}px`;
-  box.style.width = `${widthPx}px`;
-  box.style.height = `${heightPx}px`;
+  box.style.left = `${(targetCol / CONFIG.gridSize) * 100}%`;
+  box.style.top = `${(targetRow / CONFIG.gridSize) * 100}%`;
+  box.style.width = `${(wCells / CONFIG.gridSize) * 100}%`;
+  box.style.height = `${(hCells / CONFIG.gridSize) * 100}%`;
 
   const inner = document.createElement('div');
   inner.className = 'hint-target-inner';
@@ -909,8 +914,8 @@ function renderHintOverlay(hint) {
   const badge = document.createElement('div');
   badge.className = 'hint-arrow-badge';
   badge.textContent = getHintDirectionArrow(block.d, hint.fromPos, hint.targetPos);
-  badge.style.left = `${targetCol * cellPx + widthPx / 2}px`;
-  badge.style.top = `${targetRow * cellPx + heightPx / 2}px`;
+  badge.style.left = `${((targetCol + wCells / 2) / CONFIG.gridSize) * 100}%`;
+  badge.style.top = `${((targetRow + hCells / 2) / CONFIG.gridSize) * 100}%`;
   dom.hintLayer.appendChild(badge);
 }
 

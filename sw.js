@@ -5,7 +5,7 @@
 /* キャッシュ名プレフィックスと現在のキャッシュバージョン
    ※ 同一ドメイン配下の他ゲームと衝突しない固有プレフィックスを使用 */
 const CACHE_PREFIX = 'slide-escape-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 
 /* オフライン起動に必要な静的アセット一覧（すべて相対パス指定） */
 const PRECACHE_ASSETS = [
